@@ -33,5 +33,17 @@ with sync_playwright() as p:
     assert t.evaluate('window.opened')
     assert '123' in run('<p>Reach<br>123</p>','report')
     assert t.evaluate("isPost(new URL('https://www.facebook.com/my/posts/123')) && !isPost(new URL('https://facebook.com.evil.test/my/posts/123'))")
-    print('11 checks passed')
+    advanced=html.replace('Total budget','Daily budget').replace('<main>',"""<main>
+    <select aria-label="Goal"><option>default</option><option>Get more messages</option></select>
+    <select aria-label="Button label"><option>default</option><option>Send message</option></select>
+    <select aria-label="Gender"><option>default</option><option>Women</option></select>
+    <select aria-label="Interests"><option>default</option><option>Photography</option></select>""")
+    opts=dict(kind='daily',goal='messages',gender='women',cta='message',interest='Photography',place='')
+    assert 'Бүх талбар' in run(advanced,**opts)
+    assert t.locator('select').evaluate_all('els=>els.every(e=>e.selectedIndex===1)')
+    assert 'Өөрчлөлт хийгээгүй' in run(html,**opts)
+    assert 'Өөрчлөлт хийгээгүй' in run(advanced)
+    assert 'Хүйс —' in run(advanced.replace('Women','Men'),**opts)
+    assert 'Өөрчлөлт хийгээгүй' in run(advanced.replace('MNT','MNT USD'),**opts)
+    print('17 checks passed')
     b.close()

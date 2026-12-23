@@ -38,7 +38,7 @@ async function boostAction(mode, d, expected) {
     b.click()
     return 'Маягт нээгдсэн эсэхийг шалгаад 2-р алхмыг хийнэ үү.'
   }
-  if (mode !== 'fill') return
+  if (mode !== 'fill' || (d.kind && !['total','daily'].includes(d.kind))) return
   const valid = (s,a,b) => /^\d+$/.test(s) && +s>=a && +s<=b
   if (!['USD','MNT'].includes(d.currency) || !valid(d.budget,1,10000000) || !valid(d.days,1,30) ||
       (d.min && !valid(d.min,18,65)) || (d.max && !valid(d.max,18,65)) ||
@@ -46,50 +46,90 @@ async function boostAction(mode, d, expected) {
   const root = dialogs.length ? one(dialogs) : one(all(document,'main,[role=main]'))
   if (!root || !/boost post|boost a post|пост сурталчлах|нийтлэл сурталчлах/i.test(root.innerText))
     return 'Boost Post маягт танигдсангүй.'
-  const specs = [
-    ['days', /^(days|duration in days|duration \(days\)|хоног|хугацаа \(хоног\))$/],
-    ['min',/^(minimum age|min age|доод нас)$/],
-    ['max',/^(maximum age|max age|дээд нас)$/],
-    ['place',/^(locations?|search locations|байршил|байршил хайх)$/],
-    ['budget',/^(total budget|нийт төсөв)( ?\(?(usd|mnt|₮)\)?)?$/]
+  const daily=d.kind==='daily'
+  const specs=[
+    ['goal','Зорилго',/^(goal|objective|зорилго)$/,{
+      messages:['get more messages','зурвас авах'],engage:['get more engagement','постын оролцоог нэмэх'],
+      traffic:['get more website visitors','вэбсайтад зочлуулах'],calls:['get more calls','дуудлага авах'],leads:['get more leads','сонирхсон хүний мэдээлэл авах']}],
+    ['cta','Постын товч',/^(call to action|button label|button|товч|товчны нэр)$/,{
+      message:['send message','зурвас илгээх'],learn:['learn more','дэлгэрэнгүй'],shop:['shop now','худалдаж авах'],call:['call now','залгах'],book:['book now','захиалах']}],
+    ['gender','Хүйс',/^(gender|хүйс)$/, {all:['all','all genders','бүгд'],women:['women','female','эмэгтэй'],men:['men','male','эрэгтэй']}],
+    ['min','Доод нас',/^(minimum age|min age|доод нас)$/],
+    ['max','Дээд нас',/^(maximum age|max age|дээд нас)$/],
+    ['place','Байршил',/^(locations?|search locations|байршил|байршил хайх)$/],
+    ['interest','Сонирхол',/^(interests?|search interests|сонирхол|сонирхол хайх)$/],
+    ['days','Хоног',/^(days|duration in days|duration \(days\)|хоног|хугацаа \(хоног\))$/],
+    ['budget',daily?'Өдрийн төсөв':'Нийт төсөв',daily?
+      /^(daily budget|өдрийн төсөв)( ?\(?(usd|mnt|₮)\)?)?$/:
+      /^(total budget|нийт төсөв)( ?\(?(usd|mnt|₮)\)?)?$/]
   ].filter(([key])=>d[key])
-  function find(pattern) {
-    return one(all(root,'input').filter(x => ['number','text','search','tel'].includes(x.type) &&
-      !x.disabled && !x.readOnly && pattern.test(label(x))))
-  }
-  function currencyOK(x) {
-    const context = label(x)+' '+(x.parentElement?.innerText || '')+' '+(x.getAttribute('aria-describedby')?.split(' ').map(id=>document.getElementById(id)?.innerText).join(' ') || '')
-    const units = new Set((context.toUpperCase().match(/\b(?:USD|MNT|AUD|CAD|EUR|GBP|CNY|JPY|HKD|SGD|NZD)\b|₮/g)||[]).map(s=>s==='₮'?'MNT':s))
+  const find=re=>one(all(root,'input,select').filter(x=>
+    (x.tagName==='SELECT'||['number','text','search','tel'].includes(x.type)) &&
+    !x.disabled&&!x.readOnly&&re.test(label(x))))
+  function currencyOK(x){
+    const context=label(x)+' '+(x.parentElement?.innerText||'')+' '+(x.getAttribute('aria-describedby')||'').split(' ').map(id=>document.getElementById(id)?.innerText||'').join(' ')
+    const units=new Set((context.toUpperCase().match(/\b(?:USD|MNT|AUD|CAD|EUR|GBP|CNY|JPY|HKD|SGD|NZD)\b|₮/g)||[]).map(s=>s==='₮'?'MNT':s))
     return units.size===1 && units.has(d.currency)
   }
-  const missing = specs.filter(([key,re]) => {
+  const abort='Маягт өөрчлөгдлөө. Бөглөлт зогссон тул бүх талбарыг гараар шалгана уу.'
+  const intact=()=>location.href===expected && root.isConnected && visible(root)
+  const budget=()=>find(specs.at(-1)[2])
+  const blockers=[]
+  for(const [k,name,re] of specs){
+    if(!find(re))blockers.push(name+' олдсонгүй.')
+  }
+  if(budget()&&!currencyOK(budget()))blockers.push('Төсвийн валют таарахгүй байна.')
+  if(!budget()||!currencyOK(budget())||!find(specs.at(-2)[2])){
+    return blockers.join('\n')+'\nӨөрчлөлт хийгээгүй.'
+  }
+  const failed=new Map(),values=new Map()
+  for(const [k,name,re,choices] of specs){
+    if(!intact())return abort
     const x=find(re)
-    return !x || (key==='budget' && !currencyOK(x))
-  })
-  const names={days:'хоног',min:'доод нас',max:'дээд нас',place:'байршил',budget:'нийт төсөв ба валют'}
-  if (missing.length) return 'Танигдаагүй талбар — '+missing.map(([k])=>names[k]).join(', ')+'. Эдгээрийг гараар тохируулна уу. Өөрчлөлт хийгээгүй.'
-  const stop='Бөглөлт дутуу байна. Өөрчлөгдсөн талбаруудыг гараар шалгана уу.'
-  for (const [key,re] of specs) {
-    const x=find(re)
-    if (!x || location.href!==expected || (key==='budget' && !currencyOK(x))) return stop
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(x,d[key])
+    if(!x){failed.set(k,name+' — талбар олдсонгүй');continue}
+    if(k==='budget'&&(!currencyOK(x)||failed.has('days'))){
+      failed.set(k,name+' — валют эсвэл хугацааг шалгана уу');continue
+    }
+    const suggest=['place','interest'].includes(k)
+    const select=x.tagName==='SELECT'
+    let value=d[k]
+    if(select){
+      const names=choices?.[value]||[norm(value)]
+      const opt=one([...x.options].filter(o=>!o.disabled&&names.includes(norm(o.text))))
+      if(!opt){failed.set(k,name+' — сонголт таараагүй');continue}
+      value=opt.value
+    }else if(choices || (suggest && !x.hasAttribute('aria-controls'))){
+      failed.set(k,name+' — гараар сонгоно уу');continue
+    }
+    const proto=select?HTMLSelectElement.prototype:HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto,'value').set.call(x,value)
     x.dispatchEvent(new Event('input',{bubbles:true}))
     x.dispatchEvent(new Event('change',{bubbles:true}))
-    await pause(key==='place'?800:200)
-    if (key==='place') {
+    await pause(suggest?650:180)
+    if(!intact())return abort
+    if(suggest&&!select){
       const box=document.getElementById(x.getAttribute('aria-controls'))
-      const option=box && one(all(box,'[role=option]').filter(o=>label(o)===norm(d.place)))
-      if (!option || option.closest('button,a') || option.querySelector('button,a') || location.href!==expected) return stop
+      const option=box&&one(all(box,'[role=option]').filter(o=>label(o)===norm(value)))
+      if(!option||option.closest('button,a')||option.querySelector('button,a')){
+        failed.set(k,name+' — санал болгосон нэрээс сонгоно уу');continue
+      }
       option.click()
       await pause(300)
     }
+    values.set(k,{value,chip:suggest&&!select})
   }
   await pause(300)
-  for (const [key,re] of specs) {
-    const x=find(re)
-    if (key==='place') {
-      if (!root.innerText.split('\n').some(line=>norm(line)===norm(d.place))) return stop
-    } else if (!x || x.value!==d[key] || !x.validity.valid || (key==='budget' && !currencyOK(x))) return stop
+  if(!intact())return abort
+  const done=[]
+  for(const [k,name,re] of specs){
+    if(failed.has(k))continue
+    const x=find(re), {value,chip}=values.get(k)
+    const ok=chip?root.innerText.split('\n').some(s=>norm(s)===norm(value)):
+      x&&x.value===value&&x.validity.valid&&(k!=='budget'||currencyOK(x))
+    if(ok)done.push(name)
+    else failed.set(k,name+' — утга баталгаажаагүй')
   }
-  return 'Талбарууд бөглөгдлөө. Нийтлээгүй. Facebook дээр бүх тохиргоог шалгана уу.'
+  if(!failed.size)return 'Бүх талбар бөглөгдлөө. Нийтлээгүй.\n'+done.join(' · ')
+  return 'Нийтлээгүй. Гараар шалгах хэсэг\n'+[...failed.values()].join('\n')+
+    (done.length?'\nБөглөсөн — '+done.join(', '):'')
 }

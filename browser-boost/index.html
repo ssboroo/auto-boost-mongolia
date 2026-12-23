@@ -1,29 +1,55 @@
-<!doctype html><html lang="mn"><meta charset="utf-8">
-<style>
-*{box-sizing:border-box}body{margin:0;width:370px;background:#101829;color:#eef4ff;font:14px/1.45 system-ui;padding:20px}
-header{font-weight:800;letter-spacing:2px;color:#65e4ca}h2{margin:15px 0 6px;font-size:19px}
-p,label{color:#bdcbe0}input,button,select{display:block;background:#1d2a43;color:white;border:1px solid #394966;border-radius:9px;padding:10px;width:100%;margin:5px 0 10px;font:inherit}
-button{cursor:pointer;font-weight:650}button:hover{border-color:#65e4ca}button:disabled{opacity:.6}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fill{color:#082e34;background:#65e4ca}
-output{display:block;color:#ffe29e;white-space:pre-line}small{color:#a8b9d5}
-</style>
-<header>RAINY BOOST</header>
-<h2>1 · Пост сонгох</h2>
-<label>Facebook постын холбоос<input id="url" placeholder="https://www.facebook.com/…/posts/…"></label>
-<button id="open">Постыг шинэ табд нээх</button>
-<small>Постын таб дээр өргөтгөлийг дахин нээнэ. Маягт нээлттэй бол 2-р алхам руу орно.</small>
-<button id="start">Boost Post маягт нээх</button>
-<h2>2 · Сурталчилгаа бэлтгэх</h2>
-<form>
-<div class="row"><label>Нийт төсөв<input id="budget" type="number" required min="1" max="10000000"></label>
-<label>Валют<select id="currency"><option>MNT</option><option>USD</option></select></label></div>
-<label>Хугацаа (хоног)<input id="days" type="number" min="1" max="30" required value="3"></label>
-<div class="row"><label>Доод нас<input id="min" type="number" min="18" max="65" placeholder="Сонголтоор"></label>
-<label>Дээд нас<input id="max" type="number" min="18" max="65" placeholder="Сонголтоор"></label></div>
-<label>Байршил<input id="place" maxlength="80" placeholder="Жишээ нь Ulaanbaatar"></label>
-<button id="fill">Идэвхтэй маягтад бөглөх</button>
-</form>
-<output role="status"></output>
-<p>Данс, нийт дүн, хугацаа, үзэгчдийг Facebook дээр шалгаад өөрөө батална.</p>
-<button id="report">Харагдаж буй үр дүнг унших</button>
+<!doctype html>
+<html lang="mn"><meta charset="utf-8"><title>RAINY BOOST</title>
+<link rel="stylesheet" href="style.css">
+<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#415cf6"/><path d="M6 22L14 9h6l-8 13zm9 0 7-11 4 6-4 5z" fill="white"/></svg>
+<strong>RAINY <b>BOOST</b></strong><button id="load">Загвар</button><button id="report">Үр дүн</button><button id="reset">Шинээр</button></header>
+<nav><button>Пост</button><button>Үзэгчид</button><button>Төсөв</button><button>Хянах</button></nav>
+<main>
+<section>
+<h1>Юуг сурталчлах вэ?</h1>
+<p id="context">Facebook дээр өөрийн хуудасны постыг нээнэ үү.</p>
+<div class="card">
+<label for="url">Постын шууд холбоос</label>
+<div class="row"><input type="url" id="url" placeholder="https://www.facebook.com/…/posts/…"><button id="open">Нээх</button></div>
+<button id="start">Одоогийн постын маягтыг нээх</button>
+</div>
+<label for="goal">Гол зорилго</label>
+<select id="goal"><option value="">Facebook дээр сонгосныг хэвээр үлдээх</option><option value="messages">Зурвас авах</option><option value="engage">Постын оролцоог нэмэх</option><option value="traffic">Вэбсайтад зочлуулах</option><option value="calls">Дуудлага авах</option><option value="leads">Сонирхсон хүний мэдээлэл авах</option></select>
+<label for="cta">Пост дээрх товч</label>
+<select id="cta"><option value="">Хэвээр үлдээх</option><option value="message">Зурвас илгээх</option><option value="learn">Дэлгэрэнгүй</option><option value="shop">Худалдаж авах</option><option value="call">Залгах</option><option value="book">Захиалах</option></select>
+<p>Шинэ таб нээгдсэн бол тэр таб дээр өргөтгөлөө дахин нээнэ үү.</p>
+</section>
+<section hidden>
+<h1>Хэнд харуулах вэ?</h1>
+<p>Хоосон үлдээсэн тохиргоог өөрчлөхгүй.</p>
+<label for="place">Улс, хот эсвэл дүүрэг</label>
+<input id="place" maxlength="80" placeholder="Facebook дээрх нэрээр бичнэ үү">
+<div class="chips" data-for="place"><button data-value="Mongolia">Монгол</button><button data-value="Ulaanbaatar">Улаанбаатар</button><button data-value="Darkhan">Дархан</button><button data-value="Erdenet">Эрдэнэт</button></div>
+<div class="cols"><label>Доод нас<input type="number" id="min" min="18" max="65" placeholder="18"></label><label>Дээд нас<input type="number" id="max" min="18" max="65" placeholder="65"></label></div>
+<label for="gender">Хүйс</label><select id="gender"><option value="">Хэвээр үлдээх</option><option value="all">Бүгд</option><option value="women">Эмэгтэй</option><option value="men">Эрэгтэй</option></select>
+<label for="interest">Сонирхол</label><input id="interest" maxlength="80" placeholder="Жишээ нь Photography">
+<p>Нэг нэр оруулна. Нэр нь яг таарсан ганц сонголт байвал нэмнэ. Өмнөх сонголтуудыг устгахгүй.</p>
+</section>
+<section hidden>
+<h1>Хэдийг зарцуулах вэ?</h1>
+<p>Зарын дансны валютаа сонгоно уу. Ханш хөрвүүлэхгүй.</p>
+<div class="cols"><label>Төсвийн төрөл<select id="kind"><option value="total">Нийт төсөв</option><option value="daily">Өдрийн төсөв</option></select></label><label>Валют<select id="currency"><option value="MNT">Төгрөг · ₮</option><option value="USD">Ам.доллар · $</option></select></label></div>
+<label id="amountLabel" for="budget">Нийт төсөв</label><input id="budget" type="number" min="1" step="1" placeholder="Дүн оруулах">
+<div class="chips" data-for="budget"></div>
+<div class="row"><label for="days">Хугацаа · хоног</label><input id="days" type="number" min="1" max="30" value="3"></div>
+<div class="chips" data-for="days"><button>1</button><button>3</button><button>5</button><button>7</button><button>14</button><button>30</button></div>
+<div class="estimate"><div><span id="totalLabel">Нийт төсөв</span><strong id="total">—</strong></div><div id="avg"></div></div>
+<p>Өдрийн төсвөөр тооцсон нийт дүн нь ойролцоо. Татвар, шимтгэл ороогүй.</p>
+</section>
+<section hidden>
+<h1>Бөглөхөөс өмнө шалгая</h1>
+<div class="card" id="summary"></div>
+<div class="row"><button id="save">Загвар хадгалах</button><button id="restore">Загвар ашиглах</button></div>
+<p>Нэг загварыг постын холбоосгүй хадгална.</p>
+<label class="check"><input type="checkbox" id="confirm">Би Facebook дээр зөв пост, зарын данс, валют сонгосноо шалгасан.</label>
+<p>Захиалгыг Facebook дээр та өөрөө батална.</p>
+</section>
+<output role="status" hidden></output>
+</main>
+<footer><button id="back">← Буцах</button><button id="next">Үргэлжлүүлэх →</button></footer>
 <script src="actions.js"></script><script src="popup.js"></script></html>

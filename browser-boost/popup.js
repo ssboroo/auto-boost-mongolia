@@ -1,37 +1,152 @@
-const el = id => document.getElementById(id)
-const statusBox = document.querySelector('output')
-const form = document.querySelector('form')
-const fields = [...form.querySelectorAll('input,select')]
-const values = () => Object.fromEntries(fields.map(f => [f.id, f.value.trim()]))
-chrome.storage.session.get('draft').then(({draft}) => {
-  for (const f of fields) if (draft?.[f.id] != null) f.value = draft[f.id]
+const $ = id => document.getElementById(id)
+const pages = [...document.querySelectorAll('section')]
+const steps = [...document.querySelectorAll('nav button')]
+const keys = 'goal cta place min max gender interest kind currency budget days'.split(' ')
+const draft = () => Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]))
+const title = key => $(key).selectedOptions[0].textContent
+const output = document.querySelector('output')
+let step=0, busy=false, current
+function note(msg='',ok=false){
+  output.hidden=!msg
+  output.classList.toggle('ok',ok)
+  output.textContent=msg
+  if(msg) requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))
+}
+function money(n){
+  return (n>0 && Number.isFinite(n)) ? n.toLocaleString('en-US',{maximumFractionDigits:2})+($('currency').value==='USD'?' $':' ₮') : '—'
+}
+function totals(){
+  const d=draft(), daily=d.kind==='daily'
+  return {daily,total:money(daily?d.budget*d.days:+d.budget),avg:money(daily?+d.budget:d.budget/d.days)}
+}
+function refresh(){
+  const {daily,total,avg}=totals()
+  $('amountLabel').textContent=title('kind')
+  $('totalLabel').textContent=daily?'Тооцоолсон нийт дүн':'Нийт төсөв'
+  $('total').textContent=total
+  $('avg').textContent=(daily?'Өдөрт ':'Өдрийн дундаж ')+avg
+  const list=document.querySelector('[data-for=budget]')
+  list.replaceChildren()
+  for(const n of ($('currency').value==='USD'?[5,10,20,50]:[10000,30000,50000,100000])){
+    const b=document.createElement('button')
+    b.textContent=money(n); b.dataset.value=n; list.append(b)
+  }
+  document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('active',$(b.parentNode.dataset.for).value===(b.dataset.value||b.textContent)))
+}
+function review(){
+  const d=draft(), {total,avg,daily}=totals()
+  const rows=[['Зорилго',d.goal?title('goal'):'Хэвээр'],['Товч',title('cta')],['Байршил',d.place||'Хэвээр'],
+    ['Нас, хүйс',[(d.min||d.max)?(d.min||'…')+'–'+(d.max||'…'):'',title('gender')].filter(Boolean).join(' · ')],
+    ['Сонирхол',d.interest||'Хэвээр'],['Хугацаа',d.days+' хоног'],[daily?'Өдрийн төсөв':'Өдрийн дундаж',avg],
+    [daily?'Нийт дүн ≈':'Нийт төсөв',total+' · '+d.currency]]
+  $('summary').replaceChildren()
+  for(const [key,value] of rows){
+    const line=document.createElement('div'), b=document.createElement('b')
+    line.className='item'; b.textContent=value; line.append(key,b); $('summary').append(line)
+  }
+}
+function persist(){
+  chrome.storage.session.set({boost2:{step,data:draft(),url:$('url').value}})
+}
+function go(n){
+  note()
+  step=n
+  pages.forEach((p,i)=>p.hidden=n!==i)
+  steps.forEach((b,i)=>b.setAttribute('aria-current',n===i?'step':'false'))
+  $('confirm').checked=false
+  $('back').hidden=n===0
+  $('next').textContent=['Үзэгчдээ сонгох →','Төсөв тохируулах →','Тохиргоогоо хянах →','Facebook маягтад бөглөх'][n]
+  $('next').disabled=n===3
+  refresh()
+  if(n===3) review()
+  persist()
+  window.scrollTo(0,0)
+}
+function valid(n){
+  const d=draft()
+  const int=(x,a,b)=>/^\d+$/.test(x)&&+x>=a&&+x<=b
+  if(n>=2 && ((d.min&&!int(d.min,18,65))||(d.max&&!int(d.max,18,65))||(d.min&&d.max&&+d.min>+d.max))){
+    go(1);note('Насыг 18–65 дотор оруулна. Доод нас дээд наснаас их байж болохгүй.');return false
+  }
+  if(n>=3 && (!int(d.days,1,30)||!int(d.budget,1,10000000))){
+    go(2);note('Дүнг 1–10,000,000 дотор бүхэл тоогоор, хугацааг 1–30 хоногоор оруулна уу.');return false
+  }
+  return true
+}
+steps.forEach((b,i)=>b.onclick=()=>{if(valid(i))go(i)})
+$('back').onclick=()=>go(step-1)
+$('next').onclick=()=>{
+  if(step<3){if(valid(step+1))go(step+1)}
+  else if($('confirm').checked&&valid(3))run('fill')
+}
+document.querySelectorAll('.chips').forEach(group=>group.onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  $(group.dataset.for).value=e.target.dataset.value||e.target.textContent
+  refresh();persist();note()
 })
-form.oninput = () => chrome.storage.session.set({draft: values()})
-el('open').onclick = () => {
-  try {
-    const url = new URL(el('url').value)
-    if (!isPost(url)) throw Error()
-    chrome.tabs.create({url: url.href})
-  } catch { statusBox.textContent = 'Facebook постын шууд холбоос оруулна уу.' }
+document.oninput=e=>{
+  if(e.target.id==='confirm'){$('next').disabled=!e.target.checked;return}
+  if(['currency','kind'].includes(e.target.id))$('budget').value=''
+  note();refresh();persist()
 }
-async function run(mode) {
-  statusBox.textContent = 'Шалгаж байна…'
-  const buttons = document.querySelectorAll('button')
-  buttons.forEach(b => b.disabled = true)
-  try {
-    const [tab] = await chrome.tabs.query({active:true,currentWindow:true})
-    const url = new URL(tab.url)
-    if (!isFacebook(url) || (mode === 'start' && !isPost(url))) {
-      statusBox.textContent = 'Facebook дээр тухайн пост эсвэл тохирох маягтыг нээнэ үү.'
-      return
+function apply(data){for(const k of keys)$(k).value=data[k]??({days:3,kind:'total',currency:'MNT'}[k]??'')}
+$('save').onclick=async()=>{
+  await chrome.storage.local.set({template:draft()})
+  note('Тохиргооны загварыг энэ төхөөрөмжид хадгаллаа.',true)
+}
+$('load').onclick=$('restore').onclick=async()=>{
+  const {template}=await chrome.storage.local.get('template')
+  if(!template)return note('Хянах алхамд тохиргоогоо загвар болгон хадгалж болно.')
+  apply(template);go(0);note('Загварыг ачааллаа. Пост болон дансаа дахин шалгаарай.',true)
+}
+$('reset').onclick=()=>{apply({});$('url').value='';go(0)}
+$('open').onclick=async()=>{
+  try{
+    const u=new URL($('url').value)
+    if(!isPost(u))throw Error()
+    await chrome.tabs.create({url:u.href})
+  }catch{note('Постын огноон дээр дараад нээгдсэн Facebook холбоосыг хуулна уу.')}
+}
+async function run(mode){
+  if(busy)return
+  busy=true
+  const data=draft()
+  document.querySelectorAll('button,input,select').forEach(b=>b.disabled=true)
+  note('Facebook дээрх талбаруудыг шалгаж байна…')
+  try{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+    const u=new URL(tab.url)
+    if(!isFacebook(u)||(mode==='start'&&!isPost(u)))return note('Facebook дээр постоо шууд нээгээд өргөтгөлөө дахин дарна уу.')
+    const target=$('url').value.trim()
+    if(target && isPost(u) && mode!=='report'){
+      const intended=new URL(target)
+      if(!isPost(intended)||intended.pathname.replace(/\/$/,'')!==u.pathname.replace(/\/$/,'')||
+        ['story_fbid','id'].some(k=>intended.searchParams.get(k)!==u.searchParams.get(k)))
+        return note('Одоогийн пост холбоостой зөрж байна. Зөв постоо нээх эсвэл холбоосыг цэвэрлэнэ үү.')
     }
-    const [result] = await chrome.scripting.executeScript({
-      target:{tabId:tab.id}, func:boostAction,args:[mode, values(),url.href]
-    })
-    statusBox.textContent = result.result || 'Табыг шалгана уу.'
-  } catch { statusBox.textContent = 'Facebook таб руу шилжээд өргөтгөлийг дахин нээнэ үү.' }
-  finally { buttons.forEach(b => b.disabled = false) }
+    const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:boostAction,args:[mode,data,u.href]})
+    if(mode==='start' && r.result?.startsWith('Маягт нээгдсэн'))go(1)
+    note(r.result||'Маягтыг шалгана уу.',r.result?.startsWith('Бүх талбар'))
+  }catch{note('Facebook табыг нээгээд дахин оролдоно уу.')}
+  finally{
+    busy=false
+    document.querySelectorAll('button,input,select').forEach(b=>b.disabled=false)
+    $('confirm').checked=false;$('next').disabled=step===3
+  }
 }
-el('start').onclick = () => run('start')
-el('report').onclick = () => run('report')
-form.onsubmit = event => { event.preventDefault(); run('fill') }
+$('start').onclick=()=>run('start')
+$('report').onclick=()=>run('report')
+async function init(){
+  const {boost2}=await chrome.storage.session.get('boost2')
+  if(boost2){apply(boost2.data);$('url').value=boost2.url}
+  go(boost2?.step||0)
+  try{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+    current=new URL(tab.url)
+    if(isPost(current)){
+      $('context').textContent='Нээлттэй пост · '+current.pathname.slice(0,55)
+      if(!$('url').value)$('url').value=current.href
+    }else if(isFacebook(current))$('context').textContent='Маягт нээлттэй бол зорилгоо сонгоод үргэлжлүүлнэ үү.'
+  }catch{}
+}
+init()
