@@ -185,6 +185,8 @@ Codebase нь multi-channel MVP architecture-д шинэчлэгдсэн бол�
 
 ## RAINY BOOST · Бие даасан горим
 
-[Суулгах заавар](browser-boost/README.md) · [ZIP](frontend/public/RAINY-BOOST-0.2.zip)
+[Суулгах заавар](browser-boost/README.md) · [ZIP](frontend/public/RAINY-BOOST-0.3.zip)
 
 Шууд /rainy-boost.html эсвэл ZIP ашиглана. Хуучин хяналтын самбарын үйлчилгээнүүд шаардлагагүй. Playwright болон Chromium суулгасан орчинд python test_boost.py болон python ui_test.py командаар жишиг маягтыг шалгана.
+
+[RAINY BOOST 0.3 · Утас, вэб](https://rainy-boost-boro.enthusiasticjelly17.chatgpt.site) · Утасны туслах нь хэрэглэгчийн скрипт дэмждэг хөтөчид ажиллана. Вэбийн эх код ZIP дотор байгаа.

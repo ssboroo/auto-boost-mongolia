@@ -13,7 +13,7 @@
 <div class="row"><input type="url" id="url" placeholder="https://www.facebook.com/…/posts/…"><button id="open">Нээх</button></div>
 <button id="start">Одоогийн постын маягтыг нээх</button>
 </div>
-<label for="goal">Гол зорилго</label>
+<details><summary>Утас, вэбээс тохиргоо оруулах</summary><textarea id="transfer" placeholder="Хуулсан тохиргоогоо оруулна уу"></textarea><button id="importPlan">Шалгах</button></details><label for="goal">Гол зорилго</label>
 <select id="goal"><option value="">Facebook дээр сонгосныг хэвээр үлдээх</option><option value="messages">Зурвас авах</option><option value="engage">Постын оролцоог нэмэх</option><option value="traffic">Вэбсайтад зочлуулах</option><option value="calls">Дуудлага авах</option><option value="leads">Сонирхсон хүний мэдээлэл авах</option></select>
 <label for="cta">Пост дээрх товч</label>
 <select id="cta"><option value="">Хэвээр үлдээх</option><option value="message">Зурвас илгээх</option><option value="learn">Дэлгэрэнгүй</option><option value="shop">Худалдаж авах</option><option value="call">Залгах</option><option value="book">Захиалах</option></select>
@@ -52,4 +52,4 @@
 <output role="status" hidden></output>
 </main>
 <footer><button id="back">← Буцах</button><button id="next">Үргэлжлүүлэх →</button></footer>
-<script src="actions.js"></script><script src="popup.js"></script></html>
+<script src="actions.js"></script><script src="bridge.js"></script><script src="popup.js"></script></html>

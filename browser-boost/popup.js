@@ -150,3 +150,11 @@ async function init(){
   }catch{}
 }
 init()
+$('importPlan').onclick=()=>{
+  try{
+    const plan=decodePlan($('transfer').value)
+    apply(plan.data);$('url').value=plan.url
+    $('transfer').value=''
+    if(valid(3))go(3)
+  }catch{note('RAINY BOOST вэб дээрээс тохиргоогоо дахин хуулна уу.')}
+}

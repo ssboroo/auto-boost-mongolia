@@ -1,9 +1,9 @@
 function isFacebook(u) {
   return u.protocol === 'https:' && !u.port && !u.username && !u.password &&
-    ['facebook.com','www.facebook.com','business.facebook.com','adsmanager.facebook.com'].includes(u.hostname)
+    ['facebook.com','m.facebook.com','www.facebook.com','business.facebook.com','adsmanager.facebook.com'].includes(u.hostname)
 }
 function isPost(u) {
-  return isFacebook(u) && ['facebook.com','www.facebook.com'].includes(u.hostname) &&
+  return isFacebook(u) && ['facebook.com','m.facebook.com','www.facebook.com'].includes(u.hostname) &&
     (/^\/[^/]+\/(posts|videos)\/[\w.-]+\/?$/.test(u.pathname) ||
      /^\/reel\/\d+\/?$/.test(u.pathname) ||
      (['/permalink.php','/story.php'].includes(u.pathname) && !!u.searchParams.get('story_fbid')))
