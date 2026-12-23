@@ -99,7 +99,7 @@ $('load').onclick=$('restore').onclick=async()=>{
   if(!template)return note('Хянах алхамд тохиргоогоо загвар болгон хадгалж болно.')
   apply(template);go(0);note('Загварыг ачааллаа. Пост болон дансаа дахин шалгаарай.',true)
 }
-$('reset').onclick=()=>{apply({});$('url').value='';go(0)}
+$('reset').onclick=()=>{chrome.storage.session.set({suggested:''});apply({});$('url').value='';go(0)}
 $('open').onclick=async()=>{
   try{
     const u=new URL($('url').value)
@@ -153,8 +153,18 @@ init()
 $('importPlan').onclick=()=>{
   try{
     const plan=decodePlan($('transfer').value)
-    apply(plan.data);$('url').value=plan.url
+    chrome.storage.session.set({suggested:plan.when||''});apply(plan.data);$('url').value=plan.url
     $('transfer').value=''
     if(valid(3))go(3)
   }catch{note('RAINY BOOST вэб дээрээс тохиргоогоо дахин хуулна уу.')}
+}
+
+$('schedule').onclick=async()=>{
+  try{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+    if(!isFacebook(new URL(tab.url)))return note('Эхлээд Facebook дээр эцсийн маягт нээнэ үү.')
+    const {suggested}=await chrome.storage.session.get('suggested')
+    await chrome.scripting.executeScript({target:{tabId:tab.id},func:openScheduler,args:[suggested||'']})
+    window.close()
+  }catch{note('Facebook таб дээр дахин нээнэ үү.')}
 }
