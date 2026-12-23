@@ -25,6 +25,7 @@ export default function HomePage(){
  const shownReady=shown?.configured?text('Provider тохирсон','Provider configured'):text('API credential хүлээгдэж байна','Waiting for API credentials')
  return <AppShell>
   <DashboardHero connected={meta.connected}/>
+  <a href="/rainy-boost.html">{text("RAINY BOOST · Түлхүүргүй Chrome өргөтгөл татах","RAINY BOOST · Download standalone Chrome extension")} →</a>
   <section className={styles.kpis}>
    <StatCard icon={<Facebook size={22}/>} value="Facebook" label="Meta Ads" trend={meta.connected?text('Account холбогдсон','Account connected'):text('Холболт шаардлагатай','Connection required')}/>
    <StatCard icon={<Instagram size={22}/>} value="Instagram" label="Meta Ads" trend={meta.connected?text('Meta-аар бэлэн','Ready via Meta'):text('Холболт шаардлагатай','Connection required')}/>

@@ -182,3 +182,9 @@ Codebase нь multi-channel MVP architecture-д шинэчлэгдсэн бол�
 ## Product principle
 
 **One campaign setup, multiple ad channels, one Mongolian dashboard.**
+
+## RAINY BOOST · Бие даасан горим
+
+[Суулгах заавар](browser-boost/README.md) · [ZIP](frontend/public/RAINY-BOOST-0.1.zip)
+
+Шууд /rainy-boost.html эсвэл ZIP ашиглана. Хуучин хяналтын самбарын үйлчилгээнүүд шаардлагагүй. Playwright болон Chromium суулгасан орчинд python test_boost.py командаар жишиг маягтыг шалгана.
