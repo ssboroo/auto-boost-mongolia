@@ -1,5 +1,5 @@
 // One-shot authorization is held only in the currently open Facebook document.
-function openScheduler(prefill=''){
+function openScheduler(prefill='',bound=null){
   if(window!==top || location.protocol!=='https:' || !/^(?:(?:www|m|business|adsmanager)\.)?facebook\.com$/.test(location.hostname))return
   if(document.getElementById('rb-schedule-panel'))return
   const host=document.createElement('div')
@@ -63,6 +63,9 @@ function openScheduler(prefill=''){
     }
     const [amount,currency]=money(total),[base,unit]=money(budget)
     if(currency!==unit||amount<base)throw Error('Төсөв болон эцсийн дүн зөрж байна.')
+    if(bound){
+      if(bound.kind!=='total'||unit!==bound.currency||base!==Number(bound.budget)||post!==bound.post)throw Error('Төлөвлөгөөний пост, нийт төсөв эсвэл валют зөрлөө.')
+    }
     const summary=['Meta · Пост '+post,account,'Нийт төсөв '+budget,'Нийт төлөх '+total].join('\n')
     const fields=all(root,'input,textarea,select,[aria-checked],[aria-selected],[aria-pressed]').map(x=>[x.value,x.checked,x.ariaChecked,x.ariaSelected,x.ariaPressed])
     return {btn,root,summary,amount,key:JSON.stringify([location.href,summary,text,fields,all(root,'a[href]').map(a=>a.href)])}

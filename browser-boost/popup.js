@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id)
 const pages = [...document.querySelectorAll('section')]
 const steps = [...document.querySelectorAll('nav button')]
-const keys = 'goal cta place min max gender interest kind currency budget days'.split(' ')
+const keys = 'goal cta place min max gender interest kind currency budget days headline destination language radius placement'.split(' ')
 const draft = () => Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]))
 const title = key => $(key).selectedOptions[0].textContent
 const output = document.querySelector('output')
@@ -39,6 +39,9 @@ function review(){
     ['Нас, хүйс',[(d.min||d.max)?(d.min||'…')+'–'+(d.max||'…'):'',title('gender')].filter(Boolean).join(' · ')],
     ['Сонирхол',d.interest||'Хэвээр'],['Хугацаа',d.days+' хоног'],[daily?'Өдрийн төсөв':'Өдрийн дундаж',avg],
     [daily?'Нийт дүн ≈':'Нийт төсөв',total+' · '+d.currency]]
+  for(const [key,name] of Object.entries({headline:'Гарчиг',destination:'Очих хаяг',language:'Хэл',radius:'Радиус · км',placement:'Суваг'})){
+    if(d[key])rows.push([name,key==='placement'?title(key):d[key]])
+  }
   $('summary').replaceChildren()
   for(const [key,value] of rows){
     const line=document.createElement('div'), b=document.createElement('b')
@@ -65,6 +68,11 @@ function go(n){
 function valid(n){
   const d=draft()
   const int=(x,a,b)=>/^\d+$/.test(x)&&+x>=a&&+x<=b
+  if(n>=1&&d.destination){
+    try{const u=new URL(d.destination);if(u.protocol!=='https:'||u.username||u.password)throw Error()}
+    catch{go(0);note('Очих хаягийг https:// гэж эхлүүлээрэй.');return false}
+  }
+  if(n>=2&&d.radius&&(!int(d.radius,1,80)||!d.place)){go(1);note('Байршил сонгож, радиусыг 1–80 км дотор тохируулна уу.');return false}
   if(n>=2 && ((d.min&&!int(d.min,18,65))||(d.max&&!int(d.max,18,65))||(d.min&&d.max&&+d.min>+d.max))){
     go(1);note('Насыг 18–65 дотор оруулна. Доод нас дээд наснаас их байж болохгүй.');return false
   }
@@ -164,7 +172,13 @@ $('schedule').onclick=async()=>{
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
     if(!isFacebook(new URL(tab.url)))return note('Эхлээд Facebook дээр эцсийн маягт нээнэ үү.')
     const {suggested}=await chrome.storage.session.get('suggested')
-    await chrome.scripting.executeScript({target:{tabId:tab.id},func:openScheduler,args:[suggested||'']})
+    let bound=null
+    if($('url').value&&$('budget').value){
+      const u=new URL($('url').value)
+      if(!isPost(u))return note('Постын холбоосоо шалгана уу.')
+      bound={...draft(),post:u.searchParams.get('story_fbid')||u.pathname.split('/').filter(Boolean).at(-1)}
+    }
+    await chrome.scripting.executeScript({target:{tabId:tab.id},func:openScheduler,args:[suggested||'',bound]})
     window.close()
   }catch{note('Facebook таб дээр дахин нээнэ үү.')}
 }

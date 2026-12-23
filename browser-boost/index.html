@@ -18,7 +18,9 @@
 <label for="cta">Пост дээрх товч</label>
 <select id="cta"><option value="">Хэвээр үлдээх</option><option value="message">Зурвас илгээх</option><option value="learn">Дэлгэрэнгүй</option><option value="shop">Худалдаж авах</option><option value="call">Залгах</option><option value="book">Захиалах</option></select>
 <p>Шинэ таб нээгдсэн бол тэр таб дээр өргөтгөлөө дахин нээнэ үү.</p>
-</section>
+<details class="more"><summary>Зарын гарчиг, очих холбоос</summary>
+<label>Гарчиг<input id="headline" maxlength="40" placeholder="40 хүртэл тэмдэгт"></label>
+<label>Вэбсайтын холбоос<input id="destination" type="url" maxlength="500" placeholder="https://"></label></details></section>
 <section hidden>
 <h1>Хэнд харуулах вэ?</h1>
 <p>Хоосон үлдээсэн тохиргоог өөрчлөхгүй.</p>
@@ -29,7 +31,10 @@
 <label for="gender">Хүйс</label><select id="gender"><option value="">Хэвээр үлдээх</option><option value="all">Бүгд</option><option value="women">Эмэгтэй</option><option value="men">Эрэгтэй</option></select>
 <label for="interest">Сонирхол</label><input id="interest" maxlength="80" placeholder="Жишээ нь Photography">
 <p>Нэг нэр оруулна. Нэр нь яг таарсан ганц сонголт байвал нэмнэ. Өмнөх сонголтуудыг устгахгүй.</p>
-</section>
+<details class="more"><summary>Хэл, хамрах хүрээ, байршуулах суваг</summary>
+<div class="cols"><label>Хэл<input id="language" maxlength="50" placeholder="Монгол"></label><label>Радиус · км<input id="radius" type="number" min="1" max="80" placeholder="1–80"></label></div>
+<label>Зар харуулах суваг<select id="placement"><option value="">Хэвээр үлдээх</option><option value="auto">Автомат</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select></label>
+<p>Суваг, хэлийг танигдсан жагсаалтаас сонгоно. Тохироогүй талбарыг гараар шалгана.</p></details></section>
 <section hidden>
 <h1>Хэдийг зарцуулах вэ?</h1>
 <p>Зарын дансны валютаа сонгоно уу. Ханш хөрвүүлэхгүй.</p>

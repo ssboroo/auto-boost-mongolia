@@ -45,4 +45,4 @@ section:nth-of-type(3) .chips{margin-block:6px}
 section:nth-of-type(3) .estimate{padding-block:9px}
 footer{position:static}
 details{margin-top:8px}summary{cursor:pointer;color:#314fd4}textarea{width:100%;margin:8px 0}
-#schedule{margin:8px 4%;width:92%;background:#e8edff}
+#schedule{margin:8px 4%;width:92%;background:#e8edff}.more{padding:11px;border:1px solid #bac8ed;border-radius:12px;margin:12px 0}.more summary{font-weight:bold}

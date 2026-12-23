@@ -58,13 +58,19 @@ async function boostAction(mode, d, expected) {
     ['max','Дээд нас',/^(maximum age|max age|дээд нас)$/],
     ['place','Байршил',/^(locations?|search locations|байршил|байршил хайх)$/],
     ['interest','Сонирхол',/^(interests?|search interests|сонирхол|сонирхол хайх)$/],
+    ['headline','Гарчиг',/^(headline|гарчиг)$/],
+    ['destination','Очих холбоос',/^(website url|destination url|вэбсайтын холбоос)$/],
+    ['language','Хэл',/^(language|languages|хэл)$/],
+    ['radius','Радиус',/^(radius \(km\)|радиус \(км\))$/],
+    ['placement','Суваг',/^(placement|placements|байршуулах суваг)$/,{
+      auto:['automatic','automatic placements','автомат'],facebook:['facebook'],instagram:['instagram']}],
     ['days','Хоног',/^(days|duration in days|duration \(days\)|хоног|хугацаа \(хоног\))$/],
     ['budget',daily?'Өдрийн төсөв':'Нийт төсөв',daily?
       /^(daily budget|өдрийн төсөв)( ?\(?(usd|mnt|₮)\)?)?$/:
       /^(total budget|нийт төсөв)( ?\(?(usd|mnt|₮)\)?)?$/]
   ].filter(([key])=>d[key])
   const find=re=>one(all(root,'input,select').filter(x=>
-    (x.tagName==='SELECT'||['number','text','search','tel'].includes(x.type)) &&
+    (x.tagName==='SELECT'||['number','text','search','tel','url'].includes(x.type)) &&
     !x.disabled&&!x.readOnly&&re.test(label(x))))
   function currencyOK(x){
     const context=label(x)+' '+(x.parentElement?.innerText||'')+' '+(x.getAttribute('aria-describedby')||'').split(' ').map(id=>document.getElementById(id)?.innerText||'').join(' ')
@@ -86,6 +92,7 @@ async function boostAction(mode, d, expected) {
   for(const [k,name,re,choices] of specs){
     if(!intact())return abort
     const x=find(re)
+    if(k==='radius'&&failed.has('place')){failed.set(k,'Радиус — байршлыг шалгана уу');continue}
     if(!x){failed.set(k,name+' — талбар олдсонгүй');continue}
     if(k==='budget'&&(!currencyOK(x)||failed.has('days'))){
       failed.set(k,name+' — валют эсвэл хугацааг шалгана уу');continue

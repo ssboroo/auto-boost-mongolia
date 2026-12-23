@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name RAINY BOOST Монгол
-// @version 0.4.0
+// @version 0.5.0
 // @match https://www.facebook.com/*
 // @match https://facebook.com/*
 // @match https://m.facebook.com/*
@@ -72,13 +72,19 @@ async function boostAction(mode, d, expected) {
     ['max','Дээд нас',/^(maximum age|max age|дээд нас)$/],
     ['place','Байршил',/^(locations?|search locations|байршил|байршил хайх)$/],
     ['interest','Сонирхол',/^(interests?|search interests|сонирхол|сонирхол хайх)$/],
+    ['headline','Гарчиг',/^(headline|гарчиг)$/],
+    ['destination','Очих холбоос',/^(website url|destination url|вэбсайтын холбоос)$/],
+    ['language','Хэл',/^(language|languages|хэл)$/],
+    ['radius','Радиус',/^(radius \(km\)|радиус \(км\))$/],
+    ['placement','Суваг',/^(placement|placements|байршуулах суваг)$/,{
+      auto:['automatic','automatic placements','автомат'],facebook:['facebook'],instagram:['instagram']}],
     ['days','Хоног',/^(days|duration in days|duration \(days\)|хоног|хугацаа \(хоног\))$/],
     ['budget',daily?'Өдрийн төсөв':'Нийт төсөв',daily?
       /^(daily budget|өдрийн төсөв)( ?\(?(usd|mnt|₮)\)?)?$/:
       /^(total budget|нийт төсөв)( ?\(?(usd|mnt|₮)\)?)?$/]
   ].filter(([key])=>d[key])
   const find=re=>one(all(root,'input,select').filter(x=>
-    (x.tagName==='SELECT'||['number','text','search','tel'].includes(x.type)) &&
+    (x.tagName==='SELECT'||['number','text','search','tel','url'].includes(x.type)) &&
     !x.disabled&&!x.readOnly&&re.test(label(x))))
   function currencyOK(x){
     const context=label(x)+' '+(x.parentElement?.innerText||'')+' '+(x.getAttribute('aria-describedby')||'').split(' ').map(id=>document.getElementById(id)?.innerText||'').join(' ')
@@ -100,6 +106,7 @@ async function boostAction(mode, d, expected) {
   for(const [k,name,re,choices] of specs){
     if(!intact())return abort
     const x=find(re)
+    if(k==='radius'&&failed.has('place')){failed.set(k,'Радиус — байршлыг шалгана уу');continue}
     if(!x){failed.set(k,name+' — талбар олдсонгүй');continue}
     if(k==='budget'&&(!currencyOK(x)||failed.has('days'))){
       failed.set(k,name+' — валют эсвэл хугацааг шалгана уу');continue
@@ -157,10 +164,19 @@ function decodePlan(raw){
   }
   for(const [key,list] of Object.entries({currency:['MNT','USD'],kind:['daily','total'],gender:['','women','men','all'],goal:['','messages','calls','leads','engage','traffic'],cta:['','message','shop','book','call','learn']}))if(!list.includes(d[key]))throw Error()
   if(plan.when!==undefined&&(typeof plan.when!=='string'||(plan.when&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(plan.when))))throw Error()
+  for(const [k,len] of Object.entries({destination:500,headline:40,radius:2,language:50,placement:12})){
+    if(d[k]!=null&&(typeof d[k]!=='string'||d[k].length>len||/[\x00-\x1f]/.test(d[k])))throw Error()
+  }
+  if(d.destination){
+    const u=new URL(d.destination)
+    if(u.protocol!=='https:'||u.username||u.password)throw Error()
+  }
+  if(d.placement&&!['auto','facebook','instagram'].includes(d.placement))throw Error()
+  if(d.radius&&(!/^\d+$/.test(d.radius)||!d.place||+d.radius<1||+d.radius>80))throw Error()
   return plan
 }
 // One-shot authorization is held only in the currently open Facebook document.
-function openScheduler(prefill=''){
+function openScheduler(prefill='',bound=null){
   if(window!==top || location.protocol!=='https:' || !/^(?:(?:www|m|business|adsmanager)\.)?facebook\.com$/.test(location.hostname))return
   if(document.getElementById('rb-schedule-panel'))return
   const host=document.createElement('div')
@@ -224,6 +240,9 @@ function openScheduler(prefill=''){
     }
     const [amount,currency]=money(total),[base,unit]=money(budget)
     if(currency!==unit||amount<base)throw Error('Төсөв болон эцсийн дүн зөрж байна.')
+    if(bound){
+      if(bound.kind!=='total'||unit!==bound.currency||base!==Number(bound.budget)||post!==bound.post)throw Error('Төлөвлөгөөний пост, нийт төсөв эсвэл валют зөрлөө.')
+    }
     const summary=['Meta · Пост '+post,account,'Нийт төсөв '+budget,'Нийт төлөх '+total].join('\n')
     const fields=all(root,'input,textarea,select,[aria-checked],[aria-selected],[aria-pressed]').map(x=>[x.value,x.checked,x.ariaChecked,x.ariaSelected,x.ariaPressed])
     return {btn,root,summary,amount,key:JSON.stringify([location.href,summary,text,fields,all(root,'a[href]').map(a=>a.href)])}
@@ -300,14 +319,19 @@ document.body.append(host)
 const $=id=>shadow.getElementById(id)
 $('show').onclick=()=>{$('panel').hidden=false;$('show').hidden=true}
 $('close').onclick=()=>{$('panel').hidden=true;$('show').hidden=false}
-$('schedule').onclick=()=>{openScheduler(plan?.when||'');$('close').click()}
+$('schedule').onclick=()=>{let bound=null
+ if(plan?.url){
+   const u=new URL(plan.url)
+   bound={...plan.data,post:u.searchParams.get('story_fbid')||u.pathname.split('/').filter(Boolean).at(-1)}
+ }
+ openScheduler(plan?.when||'',bound);$('close').click()}
 let plan=null
 $('data').oninput=()=>{
   plan=null;$('agree').checked=false;$('fill').disabled=true;$('msg').textContent=''
   try{
     const next=decodePlan($('data').value),d=next.data
     const words={men:'Эрэгтэй',women:'Эмэгтэй',all:'Бүгд',messages:'Зурвас',calls:'Дуудлага',traffic:'Вэб',leads:'Хүсэлт',engage:'Оролцоо',message:'Зурвас илгээх',shop:'Худалдаж авах',learn:'Дэлгэрэнгүй',call:'Залгах',book:'Захиалах'}
-    $('info').textContent=[next.url,words[d.goal],words[d.cta],d.place,words[d.gender],d.min||d.max?(d.min||'…')+'–'+(d.max||'…'):'',d.interest,d.days+' хоног',(d.kind==='daily'?'Өдөрт ':'Нийт ')+d.budget+' '+d.currency].filter(Boolean).join('\n')
+    $('info').textContent=[next.url,d.headline,d.destination,d.language,d.radius?d.radius+' км':'',d.placement,words[d.goal],words[d.cta],d.place,words[d.gender],d.min||d.max?(d.min||'…')+'–'+(d.max||'…'):'',d.interest,d.days+' хоног',(d.kind==='daily'?'Өдөрт ':'Нийт ')+d.budget+' '+d.currency].filter(Boolean).join('\n')
     plan=next
   }catch{$('info').textContent='Тохиргоо танигдсангүй.'}
 }
